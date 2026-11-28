@@ -15,4 +15,8 @@ class Metrik {
         static double mae(const Matrix& m1, const Matrix& m2);
         static int klassifikationsfehler(const DataMatrix& d1, const DataMatrix& d2);
         static double accuracy(const DataMatrix& d1, const DataMatrix& d2);
+
+        static double euclidean(const double*, const double*, std::size_t);
+        static double manhattan(const double*, const double*, std::size_t);
+        static double max_metrik(const double*, const double*, std::size_t);
 };

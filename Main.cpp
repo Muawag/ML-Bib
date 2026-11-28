@@ -19,7 +19,7 @@
 #include "KNN_Classifier.h"
 
 int main() {
-    
+    /*
     DataMatrix csv_matrix = CSVLoader::load_CSV("iris.csv");
     //csv_matrix.print_Matrix();
     //csv_matrix.one_hot_encode("species", {"setosa"});
@@ -202,8 +202,8 @@ PCAFast pca;
 Matrix pcaMat = pca.train_apply(scaled);*/
 
 
-//DataMatrix d = CSVLoader::load_CSV("Auswertung.csv", true, ';');
-//DataMatrix spec = d.get_Spalte_as_Matrix_and_Drop("Species");
+DataMatrix d = CSVLoader::load_CSV("Auswertung.csv", true, ';');
+DataMatrix spec = d.get_Spalte_as_Matrix_and_Drop("Species");
 //spec.print_Matrix();
 
 //std::map<std::string, int> amount;
@@ -214,17 +214,17 @@ Matrix pcaMat = pca.train_apply(scaled);*/
 
 //std::println("{}", amount);
 
-//Matrix image_matrix = ImageLoader::loadImagesFromCSV("Auswertung.csv", "D:/Daten/Bat_Orientation_Calls/Bat_Orientation_Calls",3, 1, 0, ';');
+Matrix image_matrix = ImageLoader::loadImagesFromCSV("Auswertung.csv", "D:/Daten/Bat_Orientation_Calls/Bat_Orientation_Calls",3, 1, 0, ';');
 
 //std::cout << image_matrix.get_Size() << std::endl;
 
-//auto[x_train, x_test, y_train, y_test] = TrainTestSplit::split(image_matrix, spec, 0.7, "Species");
+auto[x_train, x_test, y_train, y_test] = TrainTestSplit::split(image_matrix, spec, 0.7, "Species");
 
 //amount.clear();
 //y_test.get_Spalte<std::string>("Species")->apply_all(count);
 
 //std::println("{}", amount);
-/*
+
 StandartScaler scaler;
 Matrix x_train_scaled = scaler.train_apply(x_train);
 Matrix x_test_scaled = scaler.apply(x_test);
@@ -234,6 +234,23 @@ Matrix x_train_pca = pca.train_apply(x_train_scaled);
 Matrix x_test_pca = pca.apply(x_test_scaled);
 
 std::cout << x_train_pca.get_Size() << std::endl;
+
+auto euclidean = [](const double* x1, const double* x2, std::size_t cols) {
+        double dist = 0.0;
+        for(std::size_t i = 0; i < cols; ++i) {
+            dist += (x1[i] - x2[i]) * (x1[i] - x2[i]); 
+        }
+        return std::sqrt(dist);
+    };
+
+KNN_Classifier<std::string> knn(5, Metrik::max_metrik);
+
+knn.train(x_train_pca, y_train);
+DataMatrix y_pred = knn.predict(x_test_pca);
+
+y_pred.print_Matrix();
+
+std::cout << "Accuracy KNN: " << Metrik::accuracy(y_pred, y_test) << std::endl;
 
 /*SVM<std::string, LinearKernel> svm(1.0, 1e-3, 10, LinearKernel());
     svm.train(x_train_pca, y_train);

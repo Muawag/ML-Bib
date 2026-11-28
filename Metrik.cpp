@@ -78,3 +78,27 @@ double Metrik::accuracy(const DataMatrix& d1, const DataMatrix& d2) {
     }
     return (float) richtig / v_1.size();
 }
+
+double Metrik::euclidean(const double* x1, const double* x2, std::size_t size) {
+    double sum = 0.0;
+    for(std::size_t i = 0; i < size; ++i) {
+        sum += (x1[i] - x2[i]) * (x1[i] - x2[i]);
+    }
+    return std::sqrt(sum);
+}
+
+double Metrik::manhattan(const double* x1, const double* x2, std::size_t size) {
+    double sum = 0.0;
+    for(std::size_t i = 0; i < size; ++i) {
+        sum += std::abs(x1[i] - x2[i]);
+    }
+    return sum;
+}
+
+double Metrik::max_metrik(const double* x1, const double* x2, std::size_t size) {
+    double max = 0.0;
+    for(std::size_t i = 0; i < size; ++i) {
+        max = (max < std::abs(x1[i]- x2[i])) ? std::abs(x1[i] - x2[i]) : max;
+    }
+    return max;
+}
