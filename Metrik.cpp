@@ -1,6 +1,7 @@
 #include "Metrik.h"
 #include <cmath>
 
+
 double Metrik::mse(const Matrix& m1, const Matrix& m2) {
     size_t n1 = (m1.get_Size().rows == 1) ? m1.get_Size().cols : m1.get_Size().rows;
     size_t n2 = (m2.get_Size().rows == 1) ? m2.get_Size().cols : m2.get_Size().rows;
@@ -101,4 +102,20 @@ double Metrik::max_metrik(const double* x1, const double* x2, std::size_t size) 
         max = (max < std::abs(x1[i]- x2[i])) ? std::abs(x1[i] - x2[i]) : max;
     }
     return max;
+}
+
+
+// So programmiert dass der zweite Vektor der wirkliche ist, muss später noch verbessert werden
+Matrix Metrik::recall(const DataMatrix& d1, const DataMatrix& d2) {
+    if(!d1.is_Vector() || !d2.is_Vector() || d1.get_Size() != d2.get_Size()) throw std::runtime_error("Vektoren bei der Recall auswertung muessen gleich gross sein und auch reine Vektoren sein");
+    
+    std::vector<std::string> d1_vec = d1.get_Column_as_String_vec(0);
+    std::vector<std::string> d2_vec = d2.get_Column_as_String_vec(0);
+
+
+    
+    for(std::string& s : d2_vec) {
+    }
+    Matrix result({1,1});
+    return result;
 }

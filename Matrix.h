@@ -81,7 +81,15 @@ class Matrix {
         double* data();
         const double* data() const;
         int ld() const;
-        
+
+        template<typename F>
+        Matrix apply_all(F func) const {
+            Matrix result = Matrix(size_);
+            for(std::size_t i = 0; i < matrix_as_vec.size(); ++i) {
+                result.matrix_as_vec[i] = func(matrix_as_vec[i]);
+            }
+            return result;
+        }
 
     private:
         void initialize_Matrix_Vector();
