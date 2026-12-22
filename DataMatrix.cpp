@@ -105,6 +105,7 @@ void DataMatrix::print_Matrix() const {
         }
         std::cout << std::endl;
     }
+    std::cout << std::endl;
 }
 bool DataMatrix::add_Spalte_from_existing(const std::string& title, std::unique_ptr<Spalte>&& spalte_neu) {
     if(std::find(header_.begin(), header_.end(), title) != header_.end()) {

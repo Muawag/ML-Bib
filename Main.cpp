@@ -214,7 +214,7 @@ DataMatrix spec = d.get_Spalte_as_Matrix_and_Drop("Species");
 
 //std::println("{}", amount);
 
-Matrix image_matrix = ImageLoader::loadImagesFromCSV("Auswertung.csv", "D:/Daten/Bat_Orientation_Calls/Bat_Orientation_Calls",3, 1, 0, ';');
+Matrix image_matrix = ImageLoader::loadImagesFromCSV("Auswertung.csv", "C:/Users/hp/Downloads/Bat_Orientation_Calls/Bat_Orientation_Calls",3, 1, 0, ';');
 
 //std::cout << image_matrix.get_Size() << std::endl;
 
@@ -235,14 +235,6 @@ Matrix x_test_pca = pca.apply(x_test_scaled);
 
 std::cout << x_train_pca.get_Size() << std::endl;
 
-auto euclidean = [](const double* x1, const double* x2, std::size_t cols) {
-        double dist = 0.0;
-        for(std::size_t i = 0; i < cols; ++i) {
-            dist += (x1[i] - x2[i]) * (x1[i] - x2[i]); 
-        }
-        return std::sqrt(dist);
-    };
-
 KNN_Classifier<std::string> knn(5, Metrik::max_metrik);
 
 knn.train(x_train_pca, y_train);
@@ -251,6 +243,12 @@ DataMatrix y_pred = knn.predict(x_test_pca);
 y_pred.print_Matrix();
 
 std::cout << "Accuracy KNN: " << Metrik::accuracy(y_pred, y_test) << std::endl;
+
+std::cout << "Recall KNN: ";
+Metrik::recall(y_pred, y_test).print_Matrix();
+
+std::cout << "Precision KNN: ";
+Metrik::precision(y_pred, y_test).print_Matrix();
 
 /*SVM<std::string, LinearKernel> svm(1.0, 1e-3, 10, LinearKernel());
     svm.train(x_train_pca, y_train);

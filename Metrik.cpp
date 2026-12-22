@@ -106,16 +106,71 @@ double Metrik::max_metrik(const double* x1, const double* x2, std::size_t size) 
 
 
 // So programmiert dass der zweite Vektor der wirkliche ist, muss später noch verbessert werden
-Matrix Metrik::recall(const DataMatrix& d1, const DataMatrix& d2) {
-    if(!d1.is_Vector() || !d2.is_Vector() || d1.get_Size() != d2.get_Size()) throw std::runtime_error("Vektoren bei der Recall auswertung muessen gleich gross sein und auch reine Vektoren sein");
+DataMatrix Metrik::recall(const DataMatrix& predicted, const DataMatrix& actual) {
+    if(!predicted.is_Vector() || !actual.is_Vector() || predicted.get_Size() != actual.get_Size()) throw std::runtime_error("Vektoren bei der Recall auswertung muessen gleich gross sein und auch reine Vektoren sein");
     
-    std::vector<std::string> d1_vec = d1.get_Column_as_String_vec(0);
-    std::vector<std::string> d2_vec = d2.get_Column_as_String_vec(0);
+    std::vector<std::string> predicted_vec = predicted.get_Column_as_String_vec(0);
+    std::vector<std::string> actual_vec = actual.get_Column_as_String_vec(0);
 
+    std::unordered_map<std::string, std::size_t> correct_classified_classes;
+    std::unordered_map<std::string, std::size_t> all_classes_count;
 
-    
-    for(std::string& s : d2_vec) {
+    for(std::size_t i = 0; i < predicted_vec.size(); ++i) {
+        ++all_classes_count[actual_vec[i]];
+        if(predicted_vec[i] == actual_vec[i]) ++correct_classified_classes[predicted_vec[i]];
     }
-    Matrix result({1,1});
-    return result;
+
+    std::vector<std::unique_ptr<Spalte>> recalls;
+    recalls.reserve(all_classes_count.size());
+
+    std::vector<std::string> header_;
+    header_.reserve(all_classes_count.size());
+
+    for(auto& [key, val] : all_classes_count){
+        std::vector<double> temp;
+        temp.push_back(static_cast<double>(correct_classified_classes[key])/all_classes_count[key]);
+        recalls.push_back(std::make_unique<TypedSpalte<double>>(std::move(temp), Column_Type::Double));
+        header_.push_back(key);
+    }
+    DataMatrix d(header_, std::move(recalls));
+    return d;
+}
+
+DataMatrix Metrik::precision(const DataMatrix& predicted, const DataMatrix& actual) {
+    if(!predicted.is_Vector() || !actual.is_Vector() || predicted.get_Size() != actual.get_Size()) throw std::runtime_error("Vektoren bei der Recall auswertung muessen gleich gross sein und auch reine Vektoren sein");
+    
+    std::vector<std::string> predicted_vec = predicted.get_Column_as_String_vec(0);
+    std::vector<std::string> actual_vec = actual.get_Column_as_String_vec(0);
+
+    std::unordered_map<std::string, std::size_t> correct_classified_classes;
+    std::unordered_map<std::string, std::size_t> all_classes_count;
+    std::unordered_map<std::string, std::size_t> predicted_classes_count;
+
+    for(std::size_t i = 0; i < predicted_vec.size(); ++i) {
+        ++all_classes_count[actual_vec[i]];
+        ++predicted_classes_count[predicted_vec[i]];
+        if(predicted_vec[i] == actual_vec[i]) ++correct_classified_classes[predicted_vec[i]];
+    }
+
+    std::vector<std::unique_ptr<Spalte>> precisions;
+    precisions.reserve(all_classes_count.size());
+
+    std::vector<std::string> header_;
+    header_.reserve(all_classes_count.size());
+
+    for(auto& [key, val] : all_classes_count){
+        std::vector<double> temp;
+
+        if(predicted_classes_count[key] != 0) {
+            temp.push_back(static_cast<double>(correct_classified_classes[key])/predicted_classes_count[key]);
+        }
+        else {
+            temp.push_back(0);
+        }
+        
+        precisions.push_back(std::make_unique<TypedSpalte<double>>(std::move(temp), Column_Type::Double));
+        header_.push_back(key);
+    }
+    DataMatrix d(header_, std::move(precisions));
+    return d;
 }
