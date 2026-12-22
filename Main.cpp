@@ -244,10 +244,10 @@ y_pred.print_Matrix();
 
 std::cout << "Accuracy KNN: " << Metrik::accuracy(y_pred, y_test) << std::endl;
 
-std::cout << "Recall KNN: ";
+std::cout << "Recall KNN: " << std::endl;
 Metrik::recall(y_pred, y_test).print_Matrix();
 
-std::cout << "Precision KNN: ";
+std::cout << "Precision KNN: " << std::endl;;
 Metrik::precision(y_pred, y_test).print_Matrix();
 
 /*SVM<std::string, LinearKernel> svm(1.0, 1e-3, 10, LinearKernel());

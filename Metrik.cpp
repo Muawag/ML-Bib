@@ -2,6 +2,9 @@
 #include <cmath>
 
 
+std::tuple<std::unordered_map<std::string, std::size_t>, std::unordered_map<std::string, std::size_t>, std::unordered_map<std::string, std::size_t>, std::vector<std::string>, std::vector<std::unique_ptr<Spalte>>> get_maps(const DataMatrix& predicted, const DataMatrix& actual);
+
+
 double Metrik::mse(const Matrix& m1, const Matrix& m2) {
     size_t n1 = (m1.get_Size().rows == 1) ? m1.get_Size().cols : m1.get_Size().rows;
     size_t n2 = (m2.get_Size().rows == 1) ? m2.get_Size().cols : m2.get_Size().rows;
@@ -109,22 +112,7 @@ double Metrik::max_metrik(const double* x1, const double* x2, std::size_t size) 
 DataMatrix Metrik::recall(const DataMatrix& predicted, const DataMatrix& actual) {
     if(!predicted.is_Vector() || !actual.is_Vector() || predicted.get_Size() != actual.get_Size()) throw std::runtime_error("Vektoren bei der Recall auswertung muessen gleich gross sein und auch reine Vektoren sein");
     
-    std::vector<std::string> predicted_vec = predicted.get_Column_as_String_vec(0);
-    std::vector<std::string> actual_vec = actual.get_Column_as_String_vec(0);
-
-    std::unordered_map<std::string, std::size_t> correct_classified_classes;
-    std::unordered_map<std::string, std::size_t> all_classes_count;
-
-    for(std::size_t i = 0; i < predicted_vec.size(); ++i) {
-        ++all_classes_count[actual_vec[i]];
-        if(predicted_vec[i] == actual_vec[i]) ++correct_classified_classes[predicted_vec[i]];
-    }
-
-    std::vector<std::unique_ptr<Spalte>> recalls;
-    recalls.reserve(all_classes_count.size());
-
-    std::vector<std::string> header_;
-    header_.reserve(all_classes_count.size());
+    auto[correct_classified_classes, all_classes_count, predicted_classes_count, header_, recalls] = get_maps(predicted, actual);
 
     for(auto& [key, val] : all_classes_count){
         std::vector<double> temp;
@@ -139,24 +127,7 @@ DataMatrix Metrik::recall(const DataMatrix& predicted, const DataMatrix& actual)
 DataMatrix Metrik::precision(const DataMatrix& predicted, const DataMatrix& actual) {
     if(!predicted.is_Vector() || !actual.is_Vector() || predicted.get_Size() != actual.get_Size()) throw std::runtime_error("Vektoren bei der Recall auswertung muessen gleich gross sein und auch reine Vektoren sein");
     
-    std::vector<std::string> predicted_vec = predicted.get_Column_as_String_vec(0);
-    std::vector<std::string> actual_vec = actual.get_Column_as_String_vec(0);
-
-    std::unordered_map<std::string, std::size_t> correct_classified_classes;
-    std::unordered_map<std::string, std::size_t> all_classes_count;
-    std::unordered_map<std::string, std::size_t> predicted_classes_count;
-
-    for(std::size_t i = 0; i < predicted_vec.size(); ++i) {
-        ++all_classes_count[actual_vec[i]];
-        ++predicted_classes_count[predicted_vec[i]];
-        if(predicted_vec[i] == actual_vec[i]) ++correct_classified_classes[predicted_vec[i]];
-    }
-
-    std::vector<std::unique_ptr<Spalte>> precisions;
-    precisions.reserve(all_classes_count.size());
-
-    std::vector<std::string> header_;
-    header_.reserve(all_classes_count.size());
+    auto[correct_classified_classes, all_classes_count, predicted_classes_count, header_, precisions] = get_maps(predicted, actual);
 
     for(auto& [key, val] : all_classes_count){
         std::vector<double> temp;
@@ -173,4 +144,27 @@ DataMatrix Metrik::precision(const DataMatrix& predicted, const DataMatrix& actu
     }
     DataMatrix d(header_, std::move(precisions));
     return d;
+}
+
+std::tuple<std::unordered_map<std::string, std::size_t>, std::unordered_map<std::string, std::size_t>, std::unordered_map<std::string, std::size_t>, std::vector<std::string>, std::vector<std::unique_ptr<Spalte>>> get_maps(const DataMatrix& predicted, const DataMatrix& actual) {
+    std::vector<std::string> predicted_vec = predicted.get_Column_as_String_vec(0);
+    std::vector<std::string> actual_vec = actual.get_Column_as_String_vec(0);
+
+    std::unordered_map<std::string, std::size_t> correct_classified_classes;
+    std::unordered_map<std::string, std::size_t> all_classes_count;
+    std::unordered_map<std::string, std::size_t> predicted_classes_count;
+
+    for(std::size_t i = 0; i < predicted_vec.size(); ++i) {
+        ++all_classes_count[actual_vec[i]];
+        ++predicted_classes_count[predicted_vec[i]];
+        if(predicted_vec[i] == actual_vec[i]) ++correct_classified_classes[predicted_vec[i]];
+    }
+
+    std::vector<std::unique_ptr<Spalte>> temp_matrix;
+    temp_matrix.reserve(all_classes_count.size());
+
+    std::vector<std::string> header_;
+    header_.reserve(all_classes_count.size());
+    
+    return {correct_classified_classes, all_classes_count, predicted_classes_count, header_, std::move(temp_matrix)};
 }
