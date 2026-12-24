@@ -247,8 +247,11 @@ std::cout << "Accuracy KNN: " << Metrik::accuracy(y_pred, y_test) << std::endl;
 std::cout << "Recall KNN: " << std::endl;
 Metrik::recall(y_pred, y_test).print_Matrix();
 
-std::cout << "Precision KNN: " << std::endl;;
+std::cout << "Precision KNN: " << std::endl;
 Metrik::precision(y_pred, y_test).print_Matrix();
+
+std::cout << "F1_Score KNN: " << std::endl;
+Metrik::f1_score(y_pred, y_test).print_Matrix();
 
 /*SVM<std::string, LinearKernel> svm(1.0, 1e-3, 10, LinearKernel());
     svm.train(x_train_pca, y_train);

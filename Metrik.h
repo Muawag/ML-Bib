@@ -18,6 +18,7 @@ class Metrik {
         static double accuracy(const DataMatrix& d1, const DataMatrix& d2);
         static DataMatrix recall(const DataMatrix& d1, const DataMatrix& d2);
         static DataMatrix precision(const DataMatrix& d1, const DataMatrix& d2);
+        static DataMatrix f1_score(const DataMatrix& d1, const DataMatrix& d2);
 
         static double euclidean(const double*, const double*, std::size_t);
         static double manhattan(const double*, const double*, std::size_t);
