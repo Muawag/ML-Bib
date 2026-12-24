@@ -4,6 +4,7 @@
 #include <random>
 #include <memory>
 #include <map>
+#include <unordered_map>
 
 
 Train_Test_Split_Matricies TrainTestSplit::split(DataMatrix& data_matrix, double train_size, unsigned seed) {
@@ -158,4 +159,55 @@ Train_Test_Split_Matricies_2 TrainTestSplit::split(Matrix& matrix, DataMatrix& y
         std::move(train_data_matrix),
         std::move(test_data_matrix)
     };
+}
+
+std::vector<DataMatrix> TrainTestSplit::split_folds(const DataMatrix& data_matrix, std::size_t folds, const std::string& stratify_column, unsigned seed) {
+    if(folds < 2 || folds > data_matrix.get_Size().rows ) throw std::logic_error("Wie zum Fick sollen die Anzahl an Folds sinnvoll sein????");
+    std::unordered_map<std::string, std::vector<std::size_t>> index_map;
+
+    std::vector<std::string> stratify_vec = data_matrix.get_Column_as_String_vec(stratify_column);
+
+    // Initialisierung der jeweiligen indices
+    for(std::size_t i = 0; i < stratify_vec.size(); ++i) {
+        index_map[stratify_vec[i]].push_back(i);
+    }
+
+    std::mt19937 rng(seed);
+    std::vector<std::vector<std::size_t>> spalten_for_folds(folds);
+
+
+    for(auto& [key, val] : index_map) {
+        std::shuffle(val.begin(), val.end(), rng);
+                
+        std::size_t fold_amount = val.size() / folds;
+        std::size_t rest = val.size() % folds;
+
+        std::size_t cutof = 0;
+        for(std::size_t curr_fold = 0; curr_fold < folds; curr_fold++) {
+            std::size_t amount = curr_fold < rest ? fold_amount + 1 : fold_amount;
+            if(amount <= 0) break;
+            spalten_for_folds[curr_fold].insert(spalten_for_folds[curr_fold].end(), val.begin() + cutof, val.begin() + amount + cutof);
+            cutof += amount;
+        }
+    }
+
+    // Nochmal durchmischen weil sonst die Vectoren nach Klassen sortiert sind
+    for(auto& vec : spalten_for_folds) {
+        std::shuffle(vec.begin(), vec.end(), rng);
+    }
+
+    std::vector<std::vector<std::unique_ptr<Spalte>>> folds_as_pointers(folds);
+    std::vector<DataMatrix> return_folds(folds);
+
+    for(auto& col : data_matrix.get_Raw()) {
+        for(std::size_t i = 0; i < folds; ++i) {
+            folds_as_pointers[i].push_back(col->select_rows(spalten_for_folds[i]));
+        }
+    }
+
+    for(std::size_t i = 0; i < folds; ++i) {
+        return_folds[i] = DataMatrix(data_matrix.get_Header(), std::move(folds_as_pointers[i]));
+    }
+
+    return return_folds;
 }
