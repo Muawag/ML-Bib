@@ -7,12 +7,19 @@
 #include "TrainTestSplit.h"
 #include "DataMatrix.h"
 #include <stdexcept>
+#include <type_traits>
+#include <concepts>  
 
 
 std::vector<std::string> generate_header(const std::size_t);
 
 using Metric_function = double(*)(const DataMatrix&, const DataMatrix&);
 
+template<typename M>
+concept Trainable = requires(M model, const Matrix& daten, const DataMatrix& labels) {
+    model.train(daten, labels);
+    model.predict(daten);
+};
 
 
 class CrossValidation {
