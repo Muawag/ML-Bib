@@ -13,8 +13,18 @@
 template<typename T, typename Kernel>
 class SVM : public Classifier<T> {
     public:
+    struct Params {
+        double C 1.0;
+        double tol = 1e-3;
+        std::size_t max_passes = 10;
+        Kernel kernel{};
+    };
+
         SVM(const double C, const double tol, std::size_t max_passes, Kernel k) : C(C), tol(tol), 
             max_passes(max_passes), kernel_function(k) {}
+
+
+        SVM(const Params& p) : C(p.C) , tol(p.tol), max_passes(p.max_passes), kernel_function(p.kernel) {}
 
         void train(const Matrix& x_daten, const DataMatrix& y_daten) override {
             svm_vec.clear();

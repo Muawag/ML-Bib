@@ -13,9 +13,20 @@
 template <typename T>
 class LogisticRegression : public Classifier<T> {
     public:
+
+    struct Params
+    {
+        int epochen = 200;
+        double lr = 0.05;
+        int batch_size = 32;
+    };
+
+
         LogisticRegression(const int epochen = 200, const double lr = 0.05, const int batch_size = 32) : epochen(epochen), lr(lr), batch_size(batch_size) {
 
         }
+
+        LogisticRegression(const Params& p) : epochen(p.epochen), lr(p.lr), batch_size(p.batch_size) {}
 
         DataMatrix predict(const Matrix& predict_daten) const override {
             std::vector<T> result;
