@@ -21,38 +21,26 @@ concept Trainable = requires(M model, const Matrix& daten, const DataMatrix& lab
     model.predict(daten);
 };
 
+template<typename M>
+concept Tuneable = Trainable<M> 
+    && requires { typename M::Params; }
+    && std::constructible_from<M , const typename M::Params&>;
+
+template<Tuneable M>
+auto default_factory() {
+    return [](const typename M::Params& p) {return M(p);};
+}
 
 class CrossValidation {
     public :
-        template<typename T>
-        static DataMatrix test_for_hyperparameter(const std::size_t folds, Matrix& daten, DataMatrix& labels, std::unique_ptr<Classifier<T>>& model, const std::vector<double>& params, Metric_function function) {
+        template<typename Param, typename Factory, typename Metric>
+        requires std::invocable<Factory&, const Param&>
+        && Trainable<std::invoke_result<Factory&, const Param&>>
+        void grid_search(const std::size_t folds, const Matrix& daten, const DataMatrix& labels, const std::vector<Param>& params,
+            Factory factory_model, Metric metric, std::size_t seed = 42) {
 
-            // primitive lsg erstmals
-            std::size_t hyper_Params_count = params.size();
-
-            std::vector<std::vector<double>> predictions(folds, std::vector<double>(hyper_Params_count, 0.0));
-
-            
-
-            for(std::size_t i = 0; i < folds; ++i) { // Folds schleife
-                for(std::size_t j = 0; j < hyper_Params_count; ++j) {
-                    //Model resetten
-
-                    // trainieren nur temp parameter gerade
-                    model.get()->train(daten, labels);
-                    
-
-                    // Predict mit dummy parametern
-                    DataMatrix predict_y = model.get()->predict(daten);
-
-
-                    // scores Speichern
-                    predictions[i][j] = function(labels, predict_y);
-
-                }
+                
             }
-        } 
-
 };
 
 

@@ -24,7 +24,7 @@ class SVM : public Classifier<T> {
             max_passes(max_passes), kernel_function(k) {}
 
 
-        SVM(const Params& p) : C(p.C) , tol(p.tol), max_passes(p.max_passes), kernel_function(p.kernel) {}
+        explicit SVM(const Params& p) : C(p.C) , tol(p.tol), max_passes(p.max_passes), kernel_function(p.kernel) {}
 
         void train(const Matrix& x_daten, const DataMatrix& y_daten) override {
             svm_vec.clear();

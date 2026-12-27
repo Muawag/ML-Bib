@@ -26,7 +26,7 @@ class LogisticRegression : public Classifier<T> {
 
         }
 
-        LogisticRegression(const Params& p) : epochen(p.epochen), lr(p.lr), batch_size(p.batch_size) {}
+        explicit LogisticRegression(const Params& p) : epochen(p.epochen), lr(p.lr), batch_size(p.batch_size) {}
 
         DataMatrix predict(const Matrix& predict_daten) const override {
             std::vector<T> result;

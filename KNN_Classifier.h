@@ -19,7 +19,7 @@ class KNN_Classifier : public Classifier<T> {
 
         KNN_Classifier(const int k, std::function<double(const double*,const double*, const std::size_t)> metric): k(k), metric(metric) {}
 
-        KNN_Classifier(const Params& p) : k(p.k), metric(p.metric) {}
+        explicit KNN_Classifier(const Params& p) : k(p.k), metric(p.metric) {}
 
         DataMatrix predict(const Matrix& predict_daten) const override {
             std::size_t x_cols = predict_daten.get_Size().cols;
