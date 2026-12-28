@@ -33,13 +33,25 @@ auto default_factory() {
 
 class CrossValidation {
     public :
+        template<typename Metric>
+        using result_t = std::decay_t<std::invoke_result_t<Metric&, const DataMatrix&, const DataMatrix&>>;
+
         template<typename Param, typename Factory, typename Metric>
         requires std::invocable<Factory&, const Param&>
-        && Trainable<std::invoke_result<Factory&, const Param&>>
-        void grid_search(const std::size_t folds, const Matrix& daten, const DataMatrix& labels, const std::vector<Param>& params,
-            Factory factory_model, Metric metric, std::size_t seed = 42) {
+        && Trainable<std::invoke_result_t<Factory&, const Param&>>
+        std::vector<result_t<Metric>> grid_search(const std::size_t folds, const DataMatrix& daten, const DataMatrix& labels, const std::vector<Param>& params,
+            Factory factory_model, Metric metric, const std::string& stratify_col, std::size_t seed = 42) {
+                std::vector<DataMatrix> folds_vec = TrainTestSplit::split_folds(daten, folds, stratify_col, seed);
 
-                
+                // Über alle Parameter iterieren
+                for(auto& param : params) {
+                    //Alle Folds durchführen
+                    for(std::size_t i = 0; i < folds; ++i) {
+
+                        auto model = factory_model(param);
+                        model.train()
+                    }
+                }
             }
 };
 
