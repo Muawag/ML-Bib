@@ -43,6 +43,7 @@ class CrossValidation {
         requires std::invocable<Factory&, const Param&>
         && Trainable<std::invoke_result_t<Factory&, const Param&>>
         && std::invocable<Metric&, const DataMatrix&, const DataMatrix&>
+        
         static std::vector<std::vector<result_t<Metric>>> grid_search(const std::size_t folds, const Matrix& daten, const DataMatrix& labels, const std::vector<Param>& params,
             Factory factory_model, Metric metric, std::size_t seed = 42) {
                 auto[x_folds, y_folds] = TrainTestSplit::split_folds(daten, labels, folds, seed);
