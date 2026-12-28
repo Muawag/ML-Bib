@@ -110,6 +110,7 @@ class DataMatrix {
             spalten.push_back(std::make_unique<TypedSpalte<T>>(std::move(values)));
             return DataMatrix({title}, std::move(spalten));
         }
+        static DataMatrix combine(const std::vector<DataMatrix>& matricies, std::size_t skip);
     private:
         void update_Matrix_Size();
         std::vector<std::string> get_new_Headers(const std::string& column, std::vector<std::string>& new_headers) const;

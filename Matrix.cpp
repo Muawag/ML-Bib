@@ -617,3 +617,20 @@ Matrix Matrix::transposed_mult(const Matrix& A, const Matrix& B) {
              Z.data(), l);       // c, ldc
     return Z;
 }
+
+Matrix Matrix::combine(const std::vector<Matrix>& m, std::size_t skip) {
+    const std::size_t cols = m.at(0).get_Size().cols;
+    std::size_t rows = 0;
+    for(std::size_t i = 0; i < m.size(); ++i)
+        if(i != skip) rows += m[i].get_Size().rows;
+
+    Matrix out(rows, cols, 0.0);
+    double* dst = out.data();
+    for(std::size_t i = 0; i < m.size(); ++i) {
+        if(i == skip) continue;
+        const std::size_t n = m[i].get_Size().rows * cols;
+        std::copy_n(m[i].data(), n, dst);
+        dst += n;
+    }
+    return out;
+}

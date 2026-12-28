@@ -2,6 +2,7 @@
 #include <set>
 #include "NumberDataMatrix.h"
 #include <stdexcept>
+#include <numeric>
 
 bool check_Spalten_size(const std::vector<std::unique_ptr<Spalte>>& vec, std::size_t anzahl) {
     for(auto& el : vec) {
@@ -259,6 +260,42 @@ void DataMatrix::print_Header() const {
         std::cout << col << "\t";
     }
     std::cout << std::endl;
+}
+
+DataMatrix DataMatrix::combine(const std::vector<DataMatrix>& matricies, std::size_t skip) {
+    if(matricies.empty()) throw std::runtime_error("Vektor beim Matrizenkombinieren war leer");
+    if(matricies.size() < 2 || skip >= matricies.size()) throw std::logic_error("Ungültiger skip-Index");
+    
+    std::size_t first_index = skip == 0 ? 1 : 0;
+
+    std::size_t cols = matricies[first_index].get_Spaltencount();
+    std::vector<Column_Type> column_type_mat1(cols);
+    
+    for(std::size_t i = 0; i < cols; ++i) {
+        column_type_mat1[i] = matricies[first_index].spalten_[i]->get_Type();
+    }
+    
+    for(const DataMatrix& mat : matricies) {
+        if(mat.get_Spaltencount() != cols) throw std::logic_error("Matrizen haben nicht dieselbe Anzahl an Spalten");
+        if(mat.get_Header() != matricies[first_index].get_Header()) throw std::logic_error("Header passen nicht zusammen");
+        for(std::size_t i = 0; i < cols; ++i) {
+            if(column_type_mat1[i] != mat.spalten_[i]->get_Type()) throw std::logic_error("Matrizen haben unterschiedliche Spaltentypen");
+        }
+    }
+
+    std::vector<std::size_t> alle(matricies[first_index].get_Eintraegecount());
+    std::iota(alle.begin(), alle.end(), 0);
+
+    std::vector<std::unique_ptr<Spalte>> result;
+    for(std::size_t i = 0; i < cols; ++i) {
+        auto spalte = matricies[first_index].spalten_[i]->select_rows(alle);
+        for(std::size_t m = first_index + 1; m < matricies.size(); ++m) {
+            if(m != skip) spalte->append(*matricies[m].spalten_[i]);
+        }
+        result.push_back(std::move(spalte));
+    }
+
+    return DataMatrix(matricies[first_index].get_Header(), std::move(result));
 }
 
 

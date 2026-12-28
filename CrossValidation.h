@@ -26,39 +26,47 @@ concept Tuneable = Trainable<M>
     && requires { typename M::Params; }
     && std::constructible_from<M , const typename M::Params&>;
 
-template<Tuneable M>
-auto default_factory() {
-    return [](const typename M::Params& p) {return M(p);};
-}
+
 
 class CrossValidation {
     public :
+
+        template<Tuneable M>
+        static auto default_factory() {
+            return [](const typename M::Params& p) {return M(p);};
+        }
+
         template<typename Metric>
         using result_t = std::decay_t<std::invoke_result_t<Metric&, const DataMatrix&, const DataMatrix&>>;
 
         template<typename Param, typename Factory, typename Metric>
         requires std::invocable<Factory&, const Param&>
         && Trainable<std::invoke_result_t<Factory&, const Param&>>
-        std::vector<result_t<Metric>> grid_search(const std::size_t folds, const DataMatrix& daten, const DataMatrix& labels, const std::vector<Param>& params,
-            Factory factory_model, Metric metric, const std::string& stratify_col, std::size_t seed = 42) {
-                std::vector<DataMatrix> folds_vec = TrainTestSplit::split_folds(daten, folds, stratify_col, seed);
+        && std::invocable<Metric&, const DataMatrix&, const DataMatrix&>
+        static std::vector<std::vector<result_t<Metric>>> grid_search(const std::size_t folds, const Matrix& daten, const DataMatrix& labels, const std::vector<Param>& params,
+            Factory factory_model, Metric metric, std::size_t seed = 42) {
+                auto[x_folds, y_folds] = TrainTestSplit::split_folds(daten, labels, folds, seed);
 
-                // Über alle Parameter iterieren
-                for(auto& param : params) {
-                    //Alle Folds durchführen
-                    for(std::size_t i = 0; i < folds; ++i) {
+                std::vector<std::vector<result_t<Metric>>> result_vec(params.size());
 
-                        auto model = factory_model(param);
-                        model.train()
+                std::size_t count = 0;
+                for(std::size_t i = 0; i < folds; ++i) {
+                    StandartScaler scaler;
+                    PCAFast pca;
+                    Matrix x_train = pca.train_apply(scaler.train_apply(Matrix::combine(x_folds, i)));
+                    Matrix x_val   = pca.apply(scaler.apply(x_folds[i]));
+                    DataMatrix y_train = DataMatrix::combine(y_folds, i);
+
+                    for(std::size_t p = 0; p < params.size(); ++p) {
+                        auto model = factory_model(params[p]);
+                        model.train(x_train, y_train);
+                        DataMatrix predict = model.predict(x_val);
+                        result_vec[p].push_back(metric(predict, y_folds[i]));
+                        std::cout << "Training Nr: " << ++count << " ist abgeschlossen" << std::endl;
                     }
                 }
+
+                return result_vec;
             }
 };
 
-
-std::vector<std::string> generate_Header(const std::size_t folds) {
-    std::vector<std::string> header(folds);
-    for(std::size_t i = 1; i <= folds; ++i) {
-        header[i-1] = "Fold : " + std::to_string(i);
-    }
-} 

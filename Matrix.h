@@ -34,6 +34,7 @@ class Matrix {
         static Matrix old_mult(const Matrix& a, const Matrix& b);
         static double max_matrix_diff(const Matrix& a, const Matrix& b);
         static Matrix transposed_mult(const Matrix& A, const Matrix& B); // Rechnet A.transpose() * B ist gut für sehr grosse A, weil kein neuer speicher benutzt wird 
+        static Matrix combine(const std::vector<Matrix>& matricies, std::size_t skip);
 
         Matrix operator+(const Matrix& m2) const;
         Matrix operator-(const Matrix& m2) const;

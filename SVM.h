@@ -14,7 +14,7 @@ template<typename T, typename Kernel>
 class SVM : public Classifier<T> {
     public:
     struct Params {
-        double C 1.0;
+        double C = 1.0;
         double tol = 1e-3;
         std::size_t max_passes = 10;
         Kernel kernel{};

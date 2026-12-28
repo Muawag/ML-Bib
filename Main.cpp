@@ -17,6 +17,7 @@
 #include "ImageLoader.h"
 #include <print>
 #include "KNN_Classifier.h"
+#include "CrossValidation.h"
 
 int main() {
     /*
@@ -214,12 +215,61 @@ DataMatrix spec = d.get_Spalte_as_Matrix_and_Drop("Species");
 
 //std::println("{}", amount);
 
-Matrix image_matrix = ImageLoader::loadImagesFromCSV("Auswertung.csv", "C:/Users/hp/Downloads/Bat_Orientation_Calls/Bat_Orientation_Calls",3, 1, 0, ';');
+Matrix image_matrix = ImageLoader::loadImagesFromCSV("Auswertung.csv", "D:/Daten/Bat_Orientation_Calls/Bat_Orientation_Calls",3, 1, 0, ';');
 
 //std::cout << image_matrix.get_Size() << std::endl;
 
-auto[x_train, x_test, y_train, y_test] = TrainTestSplit::split(image_matrix, spec, 0.7, "Species");
+auto[x_train, x_test, y_train, y_test] = TrainTestSplit::split(image_matrix, spec, 0.8, "Species"); // 
+std::cout << "Erster Split fertig" << std::endl;
 
+/* Jetzt braucht man den Gridsearch nimmer
+using Model = SVM<std::string, RBFKernel>;
+
+std::vector<Model::Params> params;
+
+for(double C : {0.1, 1.0, 10.0}) {
+    for(double gamma : {1e-7, 1e-6, 1e-5, 1e-4, 1e-3}) {
+        Model::Params p;
+        p.C = C;
+        p.kernel = RBFKernel(gamma);
+        params.push_back(p);
+    }
+}
+
+std::cout << "Begin Cross Val" << std::endl;
+auto scores = CrossValidation::grid_search(3, x_train, y_train, params, CrossValidation::default_factory<Model>(), Metrik::f1_score);
+for(std::size_t i = 0; i < scores.size(); ++i) {
+    std::cout << "C = " << params[i].C << '\n';
+    for(std::size_t f = 0; f < scores[i].size(); ++f) {
+        std::cout << "Fold " << f << ":\n";
+        scores[i][f].print_Matrix();   // bzw. deine Ausgabemethode
+    }
+}
+
+*/
+// Beste Parameter waren C = 10 und RBFKernel mit gamma auf 1e-6
+
+StandartScaler scaler;
+PCAFast pca;
+Matrix x_pca_train = pca.train_apply(scaler.train_apply(x_train));
+Matrix x_pca_test = pca.apply(scaler.apply(x_test));
+
+
+SVM<std::string, RBFKernel> svm(10.0, 1e-3, 10, RBFKernel(1e-6));
+svm.train(x_pca_train, y_train);
+DataMatrix predict = svm.predict(x_pca_test);
+
+std::cout << "SVM Accuracy: " << Metrik::accuracy(predict, y_test) << std::endl;
+std::cout << "SVM Recall: " << std::endl;
+Metrik::recall(predict, y_test).print_Matrix();
+std::cout << "SVM Precision: " << std::endl;
+Metrik::precision(predict, y_test).print_Matrix();
+std::cout << "SVM F1-Score: " << std::endl;
+Metrik::f1_score(predict, y_test).print_Matrix();
+
+
+
+/*
 //amount.clear();
 //y_test.get_Spalte<std::string>("Species")->apply_all(count);
 

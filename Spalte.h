@@ -29,6 +29,7 @@ class Spalte {
         virtual std::vector<std::string> get_Daten_as_String() const = 0;
         virtual Column_Type get_Type() const = 0;
         virtual std::unique_ptr<Spalte> select_rows(const std::vector<size_t>& indicies) const = 0;
+        virtual void append(const Spalte& other) = 0;
 };
 
 template<typename T>
@@ -240,6 +241,11 @@ class TypedSpalte : public Spalte {
             for(T eintrag : daten_) {
                 func(eintrag);
             }
+        }
+
+        void append(const Spalte& other) override {
+            const auto& o = dynamic_cast<const TypedSpalte<T>&>(other);
+            daten_.insert(daten_.end(), o.daten_.begin(), o.daten_.end());
         }
 
 

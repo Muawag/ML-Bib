@@ -161,11 +161,13 @@ Train_Test_Split_Matricies_2 TrainTestSplit::split(Matrix& matrix, DataMatrix& y
     };
 }
 
-std::vector<DataMatrix> TrainTestSplit::split_folds(const DataMatrix& data_matrix, std::size_t folds, const std::string& stratify_column, unsigned seed) {
+std::tuple<std::vector<Matrix>, std::vector<DataMatrix>> TrainTestSplit::split_folds(const Matrix& data_matrix, const DataMatrix& labels, std::size_t folds, unsigned seed) {
     if(folds < 2 || folds > data_matrix.get_Size().rows ) throw std::logic_error("Wie zum Fick sollen die Anzahl an Folds sinnvoll sein????");
+    if(!labels.is_Vector()) throw std::logic_error("Labels sollten nur eine Spalte besitzen");
+    if(labels.get_Size().rows != data_matrix.get_Size().rows) throw std::logic_error("Daten und Labels haben eine unterschiedliche Anzahl an Datenpunkten");
     std::unordered_map<std::string, std::vector<std::size_t>> index_map;
 
-    std::vector<std::string> stratify_vec = data_matrix.get_Column_as_String_vec(stratify_column);
+    std::vector<std::string> stratify_vec = labels.get_Column_as_String_vec(0);
 
     // Initialisierung der jeweiligen indices
     for(std::size_t i = 0; i < stratify_vec.size(); ++i) {
@@ -196,18 +198,25 @@ std::vector<DataMatrix> TrainTestSplit::split_folds(const DataMatrix& data_matri
         std::shuffle(vec.begin(), vec.end(), rng);
     }
 
-    std::vector<std::vector<std::unique_ptr<Spalte>>> folds_as_pointers(folds);
-    std::vector<DataMatrix> return_folds(folds);
+    const std::size_t cols = data_matrix.get_Size().cols;
+    std::vector<Matrix> return_folds_daten;
+    std::vector<DataMatrix> return_folds_labels;
+    return_folds_daten.reserve(folds);
+    return_folds_labels.reserve(folds);
 
-    for(auto& col : data_matrix.get_Raw()) {
-        for(std::size_t i = 0; i < folds; ++i) {
-            folds_as_pointers[i].push_back(col->select_rows(spalten_for_folds[i]));
+    for(const auto& indices : spalten_for_folds) {
+        Matrix x(indices.size(), cols, 0.0);
+        for(std::size_t r = 0; r < indices.size(); ++r) {
+            std::copy_n(data_matrix.data() + indices[r] * cols, cols, x.data() + r * cols);
         }
+        return_folds_daten.push_back(std::move(x));
+
+        std::vector<std::unique_ptr<Spalte>> label_cols;
+        for(auto& col : labels.get_Raw()) {
+            label_cols.push_back(col->select_rows(indices));
+        }
+        return_folds_labels.emplace_back(labels.get_Header(), std::move(label_cols));
     }
 
-    for(std::size_t i = 0; i < folds; ++i) {
-        return_folds[i] = DataMatrix(data_matrix.get_Header(), std::move(folds_as_pointers[i]));
-    }
-
-    return return_folds;
+    return {std::move(return_folds_daten), std::move(return_folds_labels)};
 }
