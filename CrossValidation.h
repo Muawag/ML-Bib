@@ -31,10 +31,17 @@ concept Tuneable = Trainable<M>
 class CrossValidation {
     public :
 
+        
         template<Tuneable M>
         static auto default_factory() {
             return [](const typename M::Params& p) {return M(p);};
         }
+
+        /*
+            Basic grid search, man übergibt eine Factory für das zu testende modell und eine Liste an den zu testenden Parameter kombinationen
+            die Datenmatrizen die übergeben werden sollten nur gesplittet sein, PCA ist eingebaut
+            output ist ein zwei dimensionaler Vektor der für jede Parameterkombination den output der Metrik von allen Folds beinhaltet
+        */
 
         template<typename Metric>
         using result_t = std::decay_t<std::invoke_result_t<Metric&, const DataMatrix&, const DataMatrix&>>;
@@ -44,8 +51,8 @@ class CrossValidation {
         && Trainable<std::invoke_result_t<Factory&, const Param&>>
         && std::invocable<Metric&, const DataMatrix&, const DataMatrix&>
         
-        static std::vector<std::vector<result_t<Metric>>> grid_search(const std::size_t folds, const Matrix& daten, const DataMatrix& labels, const std::vector<Param>& params,
-            Factory factory_model, Metric metric, std::size_t seed = 42) {
+        static std::vector<std::vector<result_t<Metric>>> grid_search(const std::size_t folds, const Matrix& daten, const DataMatrix& labels,
+            const std::vector<Param>& params, Factory factory_model, Metric metric, std::size_t seed = 42) {
                 auto[x_folds, y_folds] = TrainTestSplit::split_folds(daten, labels, folds, seed);
 
                 std::vector<std::vector<result_t<Metric>>> result_vec(params.size());

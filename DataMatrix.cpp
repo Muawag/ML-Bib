@@ -3,6 +3,7 @@
 #include "NumberDataMatrix.h"
 #include <stdexcept>
 #include <numeric>
+#include <unordered_set>
 
 bool check_Spalten_size(const std::vector<std::unique_ptr<Spalte>>& vec, std::size_t anzahl) {
     for(auto& el : vec) {
@@ -14,24 +15,15 @@ bool check_Spalten_size(const std::vector<std::unique_ptr<Spalte>>& vec, std::si
 }
 
 DataMatrix::DataMatrix(const std::vector<std::string>& titles, std::vector<std::unique_ptr<Spalte>>&& spalten) {
-    if(titles.size() != spalten.size()) {
-        std::cerr << "Titelanzahl und Spaltenanzahl stimmen nicht überein" << std::endl;
-        throw std::runtime_error("Titelanzahl und Spaltenanzahl stimmen nicht überein");
-        return;
-    }
+    if(titles.size() != spalten.size()) throw std::runtime_error("Titelanzahl und Spaltenanzahl stimmen nicht überein");
+        
     eintraegeCount_ = spalten[0]->size();
-    if(!check_Spalten_size(spalten, eintraegeCount_)) {
-        std::cerr << "Elementanzahl der Spalten muss gleich sein" << std::endl;
-        throw std::runtime_error("Elementanzahl der Spalten muss gleich sein");
-        return;
-    }
+    if(!check_Spalten_size(spalten, eintraegeCount_)) throw std::runtime_error("Elementanzahl der Spalten muss gleich sein");
+        
     spaltenCount_ = titles.size();
     for(int i = 0; i < spaltenCount_; ++i) {
-        if(header_indexes_.contains(titles[i])){
-            std::cerr << "Mehmals derselbe Titel" << std::endl;
-            throw std::runtime_error("Mehmals derselbe Titel");
-            return;
-        }
+        if(header_indexes_.contains(titles[i])) throw std::runtime_error("Mehmals derselbe Titel");
+            
         header_indexes_.emplace(titles[i], i);
         spalten_.push_back(std::move(spalten[i]));
     }
@@ -39,34 +31,32 @@ DataMatrix::DataMatrix(const std::vector<std::string>& titles, std::vector<std::
     update_Matrix_Size();
 }
 
-void DataMatrix::print_Matrix_Spalten() const {
-    for(int i = 0; i < spaltenCount_; ++i) {
-        std::cout << header_[i] << std::endl;
-        spalten_[i]->print_Spalte();
+void DataMatrix::add_Spalte(const std::vector<std::string>& titles,
+                            std::vector<std::unique_ptr<Spalte>>&& spalten) {
+    if(titles.size() != spalten.size())
+        throw std::invalid_argument("Anzahl Spaltennamen und Spalten passt nicht zusammen");
+
+    if(!check_Spalten_size(spalten, eintraegeCount_))
+        throw std::invalid_argument("Elementanzahl der Spalten muss gleich sein");
+
+    // erst alle Namen prüfen, auch auf Duplikate innerhalb von titles
+    std::unordered_set<std::string> neue_namen;
+    for(const auto& title : titles) {
+        if(header_indexes_.contains(title) || !neue_namen.insert(title).second)
+            throw std::invalid_argument("Doppelter Spaltenname: " + title);
     }
-}
-bool DataMatrix::add_Spalte(const std::vector<std::string>& titles, std::vector<std::unique_ptr<Spalte>>&& spalten) {
-    if(titles.size() != spalten.size()) {
-        std::cerr << "Anzahl Spaltennamen und Spalten passt nich zusammen" << std::endl;
-        return false;
+
+    // erst jetzt die Matrix verändern
+    for(std::size_t i = 0; i < titles.size(); ++i) {
+        header_indexes_.emplace(titles[i], static_cast<int>(header_.size()));
+        header_.push_back(titles[i]);
+        spalten_.push_back(std::move(spalten[i]));
     }
-    if(!check_Spalten_size(spalten, eintraegeCount_)) {
-        std::cerr << "Elementanzahl der Spalten muss gleich sein" << std::endl;
-        return false;
-    }
-        for(int i = 0; i < titles.size(); ++i) {
-            if(header_indexes_.contains(titles[i])) {
-                std::cerr << "Doppelter spaltenname" << std::endl;
-                return false;
-            }
-            header_.push_back(titles[i]);
-            header_indexes_.emplace(titles[i] , (int)header_.size()-1);
-            spalten_.push_back(std::move(spalten[i]));
-        }
-    spaltenCount_ += titles.size();
+
+    spaltenCount_ += static_cast<int>(titles.size());
     update_Matrix_Size();
-    return true;
 }
+
 void DataMatrix::show_Spalten_info() const {
     for(int i = 0; i < spaltenCount_ ; ++i) {
         std::cout << header_[i] << " Number: " << (spalten_[i]->is_Number() ? "Ja" : "Nein") << std::endl;
