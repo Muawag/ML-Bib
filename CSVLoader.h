@@ -13,3 +13,4 @@ class CSVLoader {
         static DataMatrix load_CSV(const std::string path, const std::vector<std::string>& header, char sep = ',');
 };
 
+std::vector<std::vector<std::string>> get_CSV_as_Matrix(const std::string path, char sep);
