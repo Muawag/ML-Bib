@@ -28,7 +28,8 @@ class Matrix {
         static double inner_produkt(const Matrix& m1, const Matrix& m2);
         static Matrix get_Givens(std::size_t size, std::size_t i, double c, double s);
         static Matrix get_Diagonal(const std::vector<double>& diag);
-        static Matrix random(const Matrix_Size& size, double lower, double upper);
+        static Matrix random(const Matrix_Size& size, double mean, double stddev);
+        static Matrix random(const Matrix_Size& size, double mean, double stddev, std::mt19937& gen);
         static Matrix get_Matrix_with_random(const Matrix_Size& size, std::mt19937& rnd, std::uniform_real_distribution<double>& dist);
         static Matrix get_Upper_Trig_From_Vec(const std::vector<std::vector<double>>& rows, const Matrix_Size& size);
         static Matrix old_mult(const Matrix& a, const Matrix& b);

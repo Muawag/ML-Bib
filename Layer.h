@@ -4,26 +4,19 @@
 #include <ActivationFunktion.h> 
 #include <functional>
 
-using Activation = std::function<double(double)>;
 
 class Layer {
 
     public:
-        Layer(const std::size_t in_count, const std::size_t out_count, Activation act);
+        Layer(const std::size_t in_count, const std::size_t out_count, Activation act, std::mt19937& gen);
 
-        Matrix get_Weights() const;
-        Matrix get_Weights();
-        Matrix get_Bias() const;
-        Matrix get_Bias();
-
-        Matrix calculate_Output(const Matrix& input);
+        Matrix forward(const Matrix& input);
+        Matrix backward(Matrix delta, double lr);
 
     private:
-        std::size_t in_count;
-        std::size_t out_count;
-        Matrix weights;
-        Activation activation;
-        Matrix bias;
-        Matrix output_vec_pre_act;
-        Matrix input_vec;
+        Matrix weights_;
+        Matrix bias_;
+        Activation activation_;
+        Matrix input_;
+        Matrix pre_act_;
 };

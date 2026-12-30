@@ -242,7 +242,7 @@ for(std::size_t i = 0; i < scores.size(); ++i) {
     std::cout << "C = " << params[i].C << '\n';
     for(std::size_t f = 0; f < scores[i].size(); ++f) {
         std::cout << "Fold " << f << ":\n";
-        scores[i][f].print_Matrix();   // bzw. deine Ausgabemethode
+        scores[i][f].print_Matrix();  
     }
 }
 

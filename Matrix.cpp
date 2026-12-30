@@ -329,6 +329,18 @@ Matrix Matrix::random(const Matrix_Size& size, double mean, double stddev) {
     return result;
 }
 
+Matrix Matrix::random(const Matrix_Size& size, double mean, double stddev, std::mt19937& gen) {
+    Matrix result(size);
+    
+    std::normal_distribution<double> dist(mean, stddev);
+    for(std::size_t i = 0; i < result.size_.rows; ++i) {
+        for(std::size_t j = 0; j < result.size_.cols; ++j) {
+            result[i][j] = dist(gen);
+        }
+    }
+    return result;
+}
+
 Matrix& Matrix::operator-=(const Matrix& other) {
     for(int i = 0; i < size_.rows; i++)
         for(int j = 0; j < size_.cols; j++)

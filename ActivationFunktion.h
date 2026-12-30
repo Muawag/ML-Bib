@@ -4,17 +4,45 @@
 #include <cmath>
 #include <functional>
 
-struct ActivationFunktion {
-    using Activation = std::function<double(double)>;
-    
-    inline static Activation Relu = [](const double val) {return std::max(0.0, val);};
-    inline static Activation Sigmoid = [](const double val) {return 1.0/(1 + std::exp(-val));};
-    inline static Activation LeakyRelu = [](const double val) { if(val < 0.0) return 0.01 * val; return val;};
-    inline static Activation Linear = [](const double val) {return val;}; 
-    inline static Activation Gelu = [](const double val, const Activation func = Sigmoid) { return val * func(val);};
-
-
+struct Activation {
+    using Func = std::function<double(double)>;
+    Func f;
+    Func df;
 };
 
+namespace activations {
+
+    inline double sigmoid(double x) { return 1.0 / (1.0 + std::exp(-x)); }
+
+    inline const Activation Sigmoid {
+        sigmoid,
+        [](double x) { double s = sigmoid(x); return s * (1.0 - s); }
+    };
+
+    inline const Activation Relu {
+        [](double x) { return std::max(0.0, x); },
+        [](double x) { return x > 0.0 ? 1.0 : 0.0; }
+    };
+
+    inline const Activation LeakyRelu {
+        [](double x) { return x < 0.0 ? 0.01 * x : x; },
+        [](double x) { return x < 0.0 ? 0.01 : 1.0; }
+    };
+
+    inline const Activation Linear {
+        [](double x) { return x; },
+        [](double) { return 1.0; }
+    };
+
+    inline const Activation Gelu {
+        [](double x) { return 0.5 * x * (1.0 + std::erf(x / std::sqrt(2.0))); },
+        [](double x) {
+            double cdf = 0.5 * (1.0 + std::erf(x / std::sqrt(2.0)));
+            double pdf = std::exp(-0.5 * x * x) / std::sqrt(2.0 * std::numbers::pi); // C++20, <numbers>
+            return cdf + x * pdf;
+        }
+    };
+
+}
 
 
