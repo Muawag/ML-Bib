@@ -9,7 +9,8 @@ void PCAFast::train(const Matrix& m, double threshold) {
     if (!flat) {
         V_k = U;                                
     } else {
-        V_k = m.transpose() * U;   // Hier stimmt was nicht   
+        //V_k = m.transpose() * U;   // Hier stimmt was nicht   
+        V_k = Matrix::transposed_mult(m, U);
         double* d = V_k.data();
         const std::size_t rows = V_k.get_Size().rows;
         const std::size_t cols = V_k.get_Size().cols;

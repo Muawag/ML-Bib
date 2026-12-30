@@ -203,9 +203,9 @@ PCAFast pca;
 Matrix pcaMat = pca.train_apply(scaled);*/
 
 
-DataMatrix d = CSVLoader::load_CSV("Auswertung.csv", true, ';');
+DataMatrix d = CSVLoader::load_CSV("AllPictures.csv", true, ';');
 DataMatrix spec = d.get_Spalte_as_Matrix_and_Drop("Species");
-//spec.print_Matrix();
+
 
 //std::map<std::string, int> amount;
 
@@ -215,25 +215,23 @@ DataMatrix spec = d.get_Spalte_as_Matrix_and_Drop("Species");
 
 //std::println("{}", amount);
 
-Matrix image_matrix = ImageLoader::loadImagesFromCSV("Auswertung.csv", "D:/Daten/Bat_Orientation_Calls/Bat_Orientation_Calls",3, 1, 0, ';');
+Matrix image_matrix = ImageLoader::loadImagesFromCSV("AllPictures.csv", "D:/Daten/Bat_Orientation_Calls/Bat_Orientation_Calls",3, 1, 0, ';');
 
 //std::cout << image_matrix.get_Size() << std::endl;
 
+/*
 auto[x_train, x_test, y_train, y_test] = TrainTestSplit::split(image_matrix, spec, 0.8, "Species"); // 
 std::cout << "Erster Split fertig" << std::endl;
 
-/* Jetzt braucht man den Gridsearch nimmer
-using Model = SVM<std::string, RBFKernel>;
+using Model = SVM<std::string, LinearKernel>;
 
 std::vector<Model::Params> params;
 
-for(double C : {0.1, 1.0, 10.0}) {
-    for(double gamma : {1e-7, 1e-6, 1e-5, 1e-4, 1e-3}) {
-        Model::Params p;
-        p.C = C;
-        p.kernel = RBFKernel(gamma);
-        params.push_back(p);
-    }
+for(double C : {1e-7, 3e-7, 1e-6, 3e-6, 1e-5, 3e-5, 1e-4, 3e-4, 1e-3}) {
+    Model::Params p;
+    p.C = C;
+    p.kernel = LinearKernel();
+    params.push_back(p);
 }
 
 std::cout << "Begin Cross Val" << std::endl;
@@ -246,9 +244,9 @@ for(std::size_t i = 0; i < scores.size(); ++i) {
     }
 }
 
-*/
-// Beste Parameter waren C = 10 und RBFKernel mit gamma auf 1e-6
 
+// Beste Parameter waren C = 10 und RBFKernel mit gamma auf 1e-6
+/*
 StandartScaler scaler;
 PCAFast pca;
 Matrix x_pca_train = pca.train_apply(scaler.train_apply(x_train));

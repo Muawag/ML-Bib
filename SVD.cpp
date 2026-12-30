@@ -247,9 +247,9 @@ std::tuple<const Matrix, const std::vector<double>> SVD::svd_gramm_for_pca(const
 
     std::size_t k = get_k_value(singvalues, threshold);
 
-    for (std::size_t row = 0; row < k; ++row) {        // k gewünschte Eigenvektoren
+    for (std::size_t row = 0; row < k; ++row) {        
         double* z = sorted_data + row * n;
-        for (std::size_t ii = n - 2; ii-- > 0; ) {      // i = n-3 ... 0
+        for (std::size_t ii = n - 2; ii-- > 0; ) {      
             double tau = taus[ii];
             if (tau == 0.0) continue;
             const double* v = A + ii * n + (ii + 2);
@@ -266,7 +266,6 @@ std::tuple<const Matrix, const std::vector<double>> SVD::svd_gramm_for_pca(const
     std::copy(sorted_data, sorted_data + k * n, U_t.data());
     std::vector<double> sing_k(k);
     std::copy(singvalues.begin(), singvalues.begin() + k, sing_k.begin());
-    std::cout << "Gramm Size. " << U_t.get_Size() << std::endl;
     return {U_t.transpose(), sing_k};
 }
 

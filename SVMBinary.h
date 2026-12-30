@@ -10,6 +10,8 @@
 #include <functional>
 #include <cmath>
 #include <span>
+#include <algorithm>
+#include <limits>
 
 
 
@@ -70,6 +72,7 @@ class SVMBinary : public Classifier<T>{
 
 
     private:
+    /*
         void optimize() {
             std::size_t passes = 0;
             std::size_t n = x.get_Size().rows;
@@ -97,7 +100,8 @@ class SVMBinary : public Classifier<T>{
                     a[j][0] = update_a_j(i,j, E_i, E_j);
                     set_Between_Boundaries(j,i);
 
-                    if(std::abs(a[j][0] - a_j_alt) < 1e-5) {
+                    const double delta = std::abs(a[j][0] - a_j_alt);
+                    if (delta <= 1e-5 * (a[j][0] + a_j_alt) + 1e-12 * C) {
                         a[j][0] = a_j_alt;
                         continue;
                     }
@@ -109,7 +113,47 @@ class SVMBinary : public Classifier<T>{
                 }
                 passes = (changed > 0) ? 0 : passes + 1;
             }
+        }*/
+
+        void optimize() {                      
+            const std::size_t n = x.get_Size().rows;
+            std::vector<double> F(n);           
+            for (std::size_t k = 0; k < n; ++k) F[k] = -y[k][0];
+
+            const std::size_t max_iter = 1'000'000;
+            double gap = 0.0;
+            for (std::size_t iter = 0; iter < max_iter; ++iter) {
+                std::size_t i = n, j = n;
+                double lo = std::numeric_limits<double>::infinity(), hi = -lo;
+                for (std::size_t k = 0; k < n; ++k) {
+                    const bool pos = y[k][0] > 0;
+                    const bool up  = pos ? a[k][0] < C : a[k][0] > 0;
+                    const bool low = pos ? a[k][0] > 0 : a[k][0] < C;
+                    if (up  && F[k] < lo) { lo = F[k]; i = k; }
+                    if (low && F[k] > hi) { hi = F[k]; j = k; }
+                }
+                if (i == n || j == n) { b = y[0][0]; return; } 
+
+                b = -(lo + hi) / 2;
+                gap = hi - lo;
+                if (gap <= 2 * tol) return;     
+
+                const double eta = std::max(kernelMatrix[i][i] + kernelMatrix[j][j]
+                                            - 2 * kernelMatrix[i][j], 1e-12);
+                const double max_i = y[i][0] > 0 ? C - a[i][0] : a[i][0];
+                const double max_j = y[j][0] > 0 ? a[j][0] : C - a[j][0];
+                const double t = std::min({gap / eta, max_i, max_j});
+
+                
+                a[i][0] = t == max_i ? (y[i][0] > 0 ? C : 0.0) : a[i][0] + y[i][0] * t;
+                a[j][0] = t == max_j ? (y[j][0] > 0 ? 0.0 : C) : a[j][0] - y[j][0] * t;
+
+                for (std::size_t k = 0; k < n; ++k)
+                    F[k] += t * (kernelMatrix[k][i] - kernelMatrix[k][j]);
+            }
+            std::cerr << "Warnung: nicht konvergiert, C=" << C << ", gap=" << gap << "\n";
         }
+
         double error(std::size_t index) const {
             double result = 0;
             return hyperebenen_Gleichung(index) - y[index][0];
@@ -126,7 +170,7 @@ class SVMBinary : public Classifier<T>{
         double predict_single(std::span<const double> x_vec) const{
             double sum = b;
             for(std::size_t i = 0; i < x.get_Size().rows; ++i) {
-                if(a[i][0] < 1e-8) continue;
+                if(a[i][0] <= 0.0) continue;
                 sum += a[i][0] * y[i][0] * kernel_Funktion(x[i], x_vec);
             }
             return sum;
