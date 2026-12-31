@@ -2,8 +2,8 @@
 #include <cassert>
 
 Layer::Layer(const std::size_t in_count, const std::size_t out_count, Activation act, std::mt19937& gen)
-    : weights_(Matrix::random(Matrix_Size{out_count, in_count}, 0.0, std::sqrt(2.0 / in_count), gen)), 
-        bias_(Matrix_Size{out_count, 1}), activation_(std::move(act)) {}
+    : weights_(Matrix::random(Matrix_Size{static_cast<int>(out_count), static_cast<int>(in_count)}, 0.0, std::sqrt(2.0 / in_count), gen)), 
+        bias_(Matrix_Size{static_cast<int>(out_count), 1}), activation_(std::move(act)) {}
 
 
 Matrix Layer::forward(const Matrix& input) {
@@ -14,7 +14,7 @@ Matrix Layer::forward(const Matrix& input) {
 
     for(std::size_t i = 0; i < pre_act_.get_Size().rows; ++i) {
         for(std::size_t j = 0; j < pre_act_.get_Size().cols; ++j) {
-            pre_act_[i][i] += bias_[i][0];
+            pre_act_[i][j] += bias_[i][0];
             output[i][j] = activation_.f(pre_act_[i][j]);
         }
     }
@@ -44,4 +44,12 @@ Matrix Layer::backward(Matrix delta, double lr) {
     }
 
     return grad_input;
+}
+
+Matrix Layer::predict(const Matrix& input) const {
+    Matrix z = weights_ * input;
+    for (std::size_t i = 0; i < z.get_Size().rows; ++i)
+        for (std::size_t j = 0; j < z.get_Size().cols; ++j)
+            z[i][j] = activation_.f(z[i][j] + bias_[i][0]);
+    return z;
 }

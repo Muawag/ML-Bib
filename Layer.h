@@ -1,7 +1,7 @@
 #include "Matrix.h"
 #include <iostream>
 #include <vector>
-#include <ActivationFunktion.h> 
+#include "ActivationFunktion.h" 
 #include <functional>
 
 
@@ -12,6 +12,7 @@ class Layer {
 
         Matrix forward(const Matrix& input);
         Matrix backward(Matrix delta, double lr);
+        Matrix predict(const Matrix& input) const;
 
     private:
         Matrix weights_;

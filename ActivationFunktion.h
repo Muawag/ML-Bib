@@ -43,6 +43,11 @@ namespace activations {
         }
     };
 
+    inline const Activation Tanh {
+        [](double x) { return std::tanh(x); },
+        [](double x) { double t = std::tanh(x); return 1.0 - t * t; }
+    };
+
 }
 
 

@@ -2,30 +2,35 @@
 #include "Utility.h"
 
 
-FFNN::FFNN(const std::vector<std::size_t>& layer_sizes, const Activation& hidden, Task task, std::size_t epochs,
-            std::size_t batch_size, double lr) : task_(task), epochs_(epochs), batch_size_(batch_size), lr_(lr){
-    if(layer_sizes.size() < 2) throw std::invalid_argument("Mindestens in und output size");
 
-    layers_.reserve(layer_sizes.size() - 1);
+void FFNN::build_layers(std::size_t inputs, std::size_t outputs) {
 
+    std::vector<std::size_t> sizes{inputs};
+    sizes.insert(sizes.end(), params_.hidden_sizes.begin(), params_.hidden_sizes.end());
+    sizes.push_back(outputs);
 
-    for(std::size_t i = 0; i + 1 < layer_sizes.size(); ++i) {
-        const bool is_output = (i + 2 == layer_sizes.size());
+    layers_.clear();
+    gen_.seed(42);
 
-        layers_.emplace_back(layer_sizes[i], layer_sizes[i+1], is_output ? activations::Linear : hidden, gen_);
+    layers_.reserve(sizes.size() - 1);
+    for(std::size_t i = 0; i + 1 < sizes.size(); ++i) {
+        const bool is_output = (i + 2 == sizes.size());
+        layers_.emplace_back(sizes[i], sizes[i+1], is_output ? activations::Linear : params_.hidden, gen_);
     }
 }
 
-FFNN::FFNN(const Params& p) : FFNN(p.layer_sizes, p.hidden, p.task, p.epochs, p.batch_size, p.lr) {}
-
-
-void FFNN::train(const Matrix& x_daten, const DataMatrix& labels) {
-    auto [y_idx, type_key, class_map, k] = Utility::y_DataMatrix_Converter<std::string>(labels);
-    //possible_Classes = class_map;
-    //possibility_Classes_Type_Key = type_key;
+Matrix FFNN::forward(const Matrix& input) {
+    Matrix a = input;
+    for(auto& layer : layers_) a = layer.forward(a);
+    return a;
 }
 
+void FFNN::backward(Matrix grad) {
+    for(auto it = layers_.rbegin(); it != layers_.rend(); ++it) grad = it->backward(std::move(grad), params_.lr);
+}
 
-DataMatrix FFNN::predict(const Matrix& x_daten) {
-
+Matrix FFNN::predict(const Matrix& input) const {
+    Matrix a = input;
+    for (const auto& layer : layers_) a = layer.predict(a);
+    return a;
 }

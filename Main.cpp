@@ -18,6 +18,7 @@
 #include <print>
 #include "KNN_Classifier.h"
 #include "CrossValidation.h"
+#include "FFNN.h"
 
 int main() {
     /*
@@ -219,31 +220,54 @@ Matrix image_matrix = ImageLoader::loadImagesFromCSV("AllPictures.csv", "D:/Date
 
 //std::cout << image_matrix.get_Size() << std::endl;
 
-/*
+
 auto[x_train, x_test, y_train, y_test] = TrainTestSplit::split(image_matrix, spec, 0.8, "Species"); // 
 std::cout << "Erster Split fertig" << std::endl;
 
-using Model = SVM<std::string, LinearKernel>;
+
+
+using Model = FFNNClassifier<std::string>;
 
 std::vector<Model::Params> params;
 
-for(double C : {1e-7, 3e-7, 1e-6, 3e-6, 1e-5, 3e-5, 1e-4, 3e-4, 1e-3}) {
-    Model::Params p;
-    p.C = C;
-    p.kernel = LinearKernel();
-    params.push_back(p);
+for (const std::vector<std::size_t>& hidden_sizes :
+     std::vector<std::vector<std::size_t>>{{16}, {64}, {64, 32}}) {
+    for (auto activation : {activations::Relu, activations::Tanh}) {
+        for (std::size_t epochs : {100, 300}) {
+            for (double lr : {0.001, 0.01}) {
+                params.push_back({hidden_sizes, activation, epochs, 32, lr});
+            }
+        }
+    }
 }
 
 std::cout << "Begin Cross Val" << std::endl;
 auto scores = CrossValidation::grid_search(3, x_train, y_train, params, CrossValidation::default_factory<Model>(), Metrik::f1_score);
-for(std::size_t i = 0; i < scores.size(); ++i) {
-    std::cout << "C = " << params[i].C << '\n';
-    for(std::size_t f = 0; f < scores[i].size(); ++f) {
-        std::cout << "Fold " << f << ":\n";
-        scores[i][f].print_Matrix();  
-    }
+
+std::size_t best = 0;
+double best_f1 = -1.0;
+
+for (std::size_t i = 0; i < scores.size(); ++i) {
+    double sum = 0.0;
+    std::size_t count = 0;
+    for (const auto& fold : scores[i])
+        for (const auto& col : fold.get_Raw()) {
+            sum += col->get_Element_as_Double(0);
+            ++count;
+        }
+    const double f1 = sum / count;
+
+    std::cout << "hidden = { ";
+    for (auto n : params[i].hidden_sizes) std::cout << n << ' ';
+    std::cout << "}, activation = " << (i / 4 % 2 == 0 ? "ReLU" : "Tanh")
+              << ", epochs = " << params[i].epochs
+              << ", lr = " << params[i].lr
+              << " -> Macro-F1: " << f1 << '\n';
+
+    if (f1 > best_f1) { best_f1 = f1; best = i; }
 }
 
+std::cout << "Bester Index: " << best << " (Macro-F1 = " << best_f1 << ")\n";
 
 // Beste Parameter waren C = 10 und RBFKernel mit gamma auf 1e-6
 /*
@@ -313,5 +337,30 @@ Metrik::f1_score(y_pred, y_test).print_Matrix();
     DataMatrix test_res_vec_log = logReg.predict(x_test_pca);
 
     std::cout << "Accuracy LogReg: " << Metrik::accuracy(y_test, test_res_vec_log) << std::endl;*/
+
+    /*
+    DataMatrix daten = CSVLoader::load_CSV("xor.csv");
+    //daten.print_Matrix();
+
+    auto[train, test] = TrainTestSplit::split(daten, 0.8, "y");
+
+    DataMatrix y_train = train.get_Spalte_as_Matrix_and_Drop("y");
+    DataMatrix y_test = test.get_Spalte_as_Matrix_and_Drop("y");
+
+    Matrix x_train(train);
+    Matrix x_test(test);
+
+    FFNN::Params p;
+    p.hidden_sizes = {8};
+    p.hidden = activations::Relu;
+    p.epochs = 500;
+    p.batch_size = 32;
+    p.lr = 0.1;
+
+    FFNNClassifier<bool> model(p);   
+    model.train(x_train, y_train);
+    auto pred = model.predict(x_test);
+
+    std::cout << "Acc: " << Metrik::accuracy(pred, y_test) << std::endl; */
 
 }

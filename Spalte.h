@@ -47,10 +47,11 @@ class TypedSpalte : public Spalte {
         void add_data(const T& newValue) {
             daten_.push_back(newValue);
         }
-        T& operator[](size_t index) {
+        typename std::vector<T>::reference operator[](std::size_t index) {
             return daten_.at(index);
         }
-        const T& operator[](size_t index) const{
+
+        typename std::vector<T>::const_reference operator[](std::size_t index) const {
             return daten_.at(index);
         }
         void print_Spalte() const override {
